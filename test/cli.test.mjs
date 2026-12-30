@@ -1,0 +1,129 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import {
+  chmodSync,
+  cpSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const cli = fileURLToPath(new URL("../bin/cli.mjs", import.meta.url));
+const source = readFileSync(new URL("../skills/session-handoff/SKILL.md", import.meta.url), "utf8");
+let home, project, installed;
+
+const run = (...args) =>
+  spawnSync(process.execPath, [cli, ...args], {
+    cwd: project,
+    env: { ...process.env, HOME: home, USERPROFILE: home },
+    encoding: "utf8",
+  });
+
+beforeEach(() => {
+  home = mkdtempSync(join(tmpdir(), "skills-home-"));
+  project = mkdtempSync(join(tmpdir(), "skills-project-"));
+  installed = join(home, ".claude", "skills", "session-handoff");
+});
+afterEach(() => {
+  rmSync(home, { recursive: true });
+  rmSync(project, { recursive: true });
+});
+
+test("list shows the library", () => {
+  assert.match(run("list").stdout, /^session-handoff$/m);
+});
+
+test("install copies the skill and leaves nothing else behind", () => {
+  assert.equal(run("install", "session-handoff").status, 0);
+  assert.equal(readFileSync(join(installed, "SKILL.md"), "utf8"), source);
+  assert.deepEqual(readdirSync(join(home, ".claude", "skills")), ["session-handoff"]);
+});
+
+test("--project installs into the current folder only", () => {
+  run("install", "--all", "--project");
+  assert.ok(existsSync(join(project, ".claude", "skills", "session-handoff", "SKILL.md")));
+  assert.ok(!existsSync(installed));
+});
+
+test("an installed skill is replaced only with --force", () => {
+  mkdirSync(installed, { recursive: true });
+  writeFileSync(join(installed, "SKILL.md"), "my edit");
+  assert.match(run("install", "session-handoff").stdout, /skipped/);
+  assert.equal(readFileSync(join(installed, "SKILL.md"), "utf8"), "my edit");
+  run("install", "session-handoff", "--force");
+  assert.equal(readFileSync(join(installed, "SKILL.md"), "utf8"), source);
+});
+
+test("replacing or removing a linked skill leaves the linked files alone", () => {
+  const original = join(project, "original");
+  mkdirSync(original);
+  writeFileSync(join(original, "SKILL.md"), "original");
+  mkdirSync(join(home, ".claude", "skills"), { recursive: true });
+  symlinkSync(original, installed, "junction");
+  run("install", "session-handoff", "--force");
+  assert.ok(!lstatSync(installed).isSymbolicLink());
+  assert.equal(readFileSync(join(original, "SKILL.md"), "utf8"), "original");
+
+  rmSync(installed, { recursive: true });
+  symlinkSync(original, installed, "junction");
+  run("remove", "session-handoff");
+  assert.ok(!existsSync(installed));
+  assert.equal(readFileSync(join(original, "SKILL.md"), "utf8"), "original");
+});
+
+// Windows and root ignore the unreadable file
+const canRead = process.platform === "win32" || process.getuid() === 0;
+test("a failed copy keeps the old skill and leaves nothing else behind", { skip: canRead }, () => {
+  const broken = join(project, "package");
+  for (const folder of ["bin", "lib", "skills"]) {
+    cpSync(new URL(`../${folder}`, import.meta.url), join(broken, folder), { recursive: true });
+  }
+  const unreadable = join(broken, "skills", "session-handoff", "unreadable");
+  writeFileSync(unreadable, "");
+  chmodSync(unreadable, 0);
+  mkdirSync(installed, { recursive: true });
+  writeFileSync(join(installed, "SKILL.md"), "my edit");
+  const result = spawnSync(
+    process.execPath,
+    [join(broken, "bin", "cli.mjs"), "install", "session-handoff", "--force"],
+    { env: { ...process.env, HOME: home, USERPROFILE: home }, encoding: "utf8" },
+  );
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /EACCES/);
+  assert.equal(readFileSync(join(installed, "SKILL.md"), "utf8"), "my edit");
+  assert.deepEqual(readdirSync(join(home, ".claude", "skills")), ["session-handoff"]);
+});
+
+test("remove --all is refused", () => {
+  run("install", "session-handoff");
+  assert.equal(run("remove", "--all").status, 1);
+  assert.ok(existsSync(installed));
+});
+
+test("remove refuses names from outside the library", () => {
+  const other = join(home, ".claude", "skills", "other");
+  mkdirSync(other, { recursive: true });
+  for (const name of ["other", "../skills"]) assert.equal(run("remove", name).status, 1);
+  assert.ok(existsSync(other));
+});
+
+test("a wrong name installs nothing and fails", () => {
+  assert.equal(run("install", "session-handoff", "nope").status, 1);
+  assert.ok(!existsSync(installed));
+});
+
+test("install without names fails when there is no terminal", () => {
+  const result = run("install");
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /--all/);
+});
