@@ -157,3 +157,24 @@ test("install without names fails when there is no terminal", () => {
   assert.equal(result.status, 1);
   assert.match(result.stderr, /--all/);
 });
+
+test("arguments that would do nothing are refused", () => {
+  run("install", "session-handoff");
+  for (const args of [
+    ["list", "session-handoff"],
+    ["list", "--all"],
+    ["list", "--force"],
+    ["install", "daily-checkin", "--all"],
+    ["remove", "session-handoff", "--force"],
+  ]) {
+    const result = run(...args);
+    assert.equal(result.status, 1, args.join(" "));
+    assert.notEqual(result.stderr, "");
+  }
+  assert.deepEqual(readdirSync(join(home, ".claude", "skills")), ["session-handoff"]);
+});
+
+test("--version prints the package version", () => {
+  const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  for (const flag of ["--version", "-v"]) assert.equal(run(flag).stdout, `${version}\n`);
+});
