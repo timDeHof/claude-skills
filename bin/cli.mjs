@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import kleur from "kleur";
 import { install } from "../lib/install.mjs";
@@ -20,7 +21,8 @@ Commands:
 Options:
   -p, --project        use ./.claude/skills (default: ~/.claude/skills)
   -f, --force          replace skills that are already installed
-  -h, --help           show this help`
+  -h, --help           show this help
+  -v, --version        show the version`
   .replace(/^\w+:/gm, (heading) => kleur.bold(heading))
   .replace(/^ {2}\S.*?(?= {2})/gm, (command) => kleur.cyan(command));
 
@@ -32,8 +34,13 @@ async function main() {
       project: { type: "boolean", short: "p" },
       force: { type: "boolean", short: "f" },
       help: { type: "boolean", short: "h" },
+      version: { type: "boolean", short: "v" },
     },
   });
+  if (values.version) {
+    const packageJson = readFileSync(new URL("../package.json", import.meta.url), "utf8");
+    return console.log(JSON.parse(packageJson).version);
+  }
   const [command, ...names] = positionals;
   if (values.help || !command) return console.log(help);
 
@@ -45,15 +52,18 @@ async function main() {
 
   switch (command) {
     case "list":
+      if (named.length || values.all || values.force) throw new Error("list takes no skill names, --all or --force.");
       list(library, target);
       break;
     case "install":
+      if (values.all && named.length) throw new Error("Name the skills to install, or use --all, not both.");
       if (values.all) install(library, target, values.force);
       else if (named.length) install(named, target, values.force);
       else install(await pick(library, target), target, true);
       break;
     case "remove":
       if (values.all || !named.length) throw new Error("Name the skills to remove.");
+      if (values.force) throw new Error("remove does not take --force.");
       remove(named, target);
       break;
     default:
