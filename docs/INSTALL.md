@@ -15,7 +15,11 @@ npx github:timDeHof/claude-skills install --all                     # every skil
 npx github:timDeHof/claude-skills remove session-handoff            # remove a skill
 ```
 
-With pnpm, use `pnpm dlx` in place of `npx`.
+With pnpm, use `pnpm dlx` in place of `npx`. pnpm reuses a downloaded copy for a day, so you can get an older version. To get the latest one, turn that off:
+
+```bash
+pnpm --config.dlx-cache-max-age=0 dlx github:timDeHof/claude-skills install
+```
 
 `install` skips a skill you already have. To update it, add `--force`, or select it in the picker. Both replace the whole folder, including your own edits.
 

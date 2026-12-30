@@ -37,8 +37,9 @@ afterEach(() => {
   rmSync(project, { recursive: true });
 });
 
-test("list shows the library", () => {
+test("list shows each skill with the first sentence of its description", () => {
   assert.match(run("list").stdout, /^session-handoff$/m);
+  assert.match(run("list").stdout, /^  Write a handoff document .* zero context loss\.$/m);
 });
 
 test("list has color in a terminal and none in a pipe", () => {
