@@ -7,18 +7,18 @@
 Needs Node.js 22.22.2 or later in 22.x, 24.15.0 or later in 24.x, or 26 and up.
 
 ```bash
-npx github:timDeHof/claude-skills list                              # see what is here
-npx github:timDeHof/claude-skills install                           # pick from a list
-npx github:timDeHof/claude-skills install session-handoff           # one skill, every project
-npx github:timDeHof/claude-skills install session-handoff --project # one skill, this project
-npx github:timDeHof/claude-skills install --all                     # every skill
-npx github:timDeHof/claude-skills remove session-handoff            # remove a skill
+npx @timdehof/skills@latest list                              # see what is here
+npx @timdehof/skills@latest install                           # pick from a list
+npx @timdehof/skills@latest install session-handoff           # one skill, every project
+npx @timdehof/skills@latest install session-handoff --project # one skill, this project
+npx @timdehof/skills@latest install --all                     # every skill
+npx @timdehof/skills@latest remove session-handoff            # remove a skill
 ```
 
 With pnpm, use `pnpm dlx` in place of `npx`. pnpm reuses a downloaded copy for a day, so you can get an older version. To get the latest one, turn that off:
 
 ```bash
-pnpm --config.dlx-cache-max-age=0 dlx github:timDeHof/claude-skills install
+pnpm --config.dlx-cache-max-age=0 dlx @timdehof/skills@latest install
 ```
 
 `list` shows which skills you have installed, and whether each one is up to date or different from this library. Different can mean that there is an update, or that you edited your copy.
