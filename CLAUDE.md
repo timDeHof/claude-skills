@@ -10,7 +10,7 @@ node bin/cli.mjs list       # what the installer finds
 
 There is no build step. The dependencies are `@inquirer/checkbox`, for the picker in `install`, and `kleur`, for colored output.
 
-`bin/cli.mjs` reads the arguments and runs the command. `lib/` has one module per job: `skills.mjs` reads the library, `paths.mjs` finds the folders, `pick.mjs` shows the picker, `wrap.mjs` wraps descriptions, and `list.mjs`, `install.mjs` and `remove.mjs` do the work of each command. When you try the installer, set `HOME` to a temporary folder so it does not touch your own `~/.claude/skills`.
+`bin/cli.mjs` reads the arguments and runs the command. `lib/` has one module per job: `skills.mjs` reads the library, `paths.mjs` finds the folders, `status.mjs` compares an installed skill with the library, `pick.mjs` shows the picker, `wrap.mjs` wraps descriptions, and `list.mjs`, `install.mjs` and `remove.mjs` do the work of each command. When you try the installer, set `HOME` to a temporary folder so it does not touch your own `~/.claude/skills`.
 
 ## Rules for skills
 

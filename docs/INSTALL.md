@@ -21,6 +21,8 @@ With pnpm, use `pnpm dlx` in place of `npx`. pnpm reuses a downloaded copy for a
 pnpm --config.dlx-cache-max-age=0 dlx github:timDeHof/claude-skills install
 ```
 
+`list` shows which skills you have installed, and whether each one is up to date or different from this library. Different can mean that there is an update, or that you edited your copy.
+
 `install` skips a skill you already have. To update it, add `--force`, or select it in the picker. Both replace the whole folder, including your own edits.
 
 ## With the `skills` installer

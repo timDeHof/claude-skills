@@ -45,7 +45,7 @@ async function main() {
 
   switch (command) {
     case "list":
-      list(library);
+      list(library, target);
       break;
     case "install":
       if (values.all) install(library, target, values.force);
