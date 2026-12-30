@@ -1,9 +1,12 @@
 #!/usr/bin/env node
-import { cpSync, lstatSync, mkdirSync, mkdtempSync, renameSync, rmSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { librarySkills } from "../lib/library.mjs";
+import kleur from "kleur";
+import { install } from "../lib/install.mjs";
+import { list } from "../lib/list.mjs";
+import { installDir } from "../lib/paths.mjs";
+import { pick } from "../lib/pick.mjs";
+import { remove } from "../lib/remove.mjs";
+import { librarySkills } from "../lib/skills.mjs";
 
 const help = `Usage: timdehof-skills <command> [options]
 
@@ -17,74 +20,9 @@ Commands:
 Options:
   -p, --project        use ./.claude/skills (default: ~/.claude/skills)
   -f, --force          replace skills that are already installed
-  -h, --help           show this help`;
-
-// lstat, so a broken link still counts as present
-const present = (path) => lstatSync(path, { throwIfNoEntry: false }) !== undefined;
-
-function replaceSkill(skill, target) {
-  const installed = join(target, skill.folder);
-  mkdirSync(target, { recursive: true });
-  const temp = mkdtempSync(join(target, ".installing-"));
-  const next = join(temp, "next");
-  const previous = join(temp, "previous");
-  try {
-    cpSync(skill.dir, next, { recursive: true });
-    if (present(installed)) renameSync(installed, previous);
-    try {
-      renameSync(next, installed);
-    } catch (error) {
-      if (present(previous)) renameSync(previous, installed);
-      throw error;
-    }
-  } finally {
-    // if the restore failed too, the temp folder holds the only copy of the old skill
-    if (present(installed) || !present(previous)) rmSync(temp, { recursive: true, force: true });
-  }
-}
-
-function install(skills, target, force) {
-  if (!skills.length) console.log("Nothing selected.");
-  for (const skill of skills) {
-    const exists = present(join(target, skill.folder));
-    if (exists && !force) {
-      console.log(`skipped ${skill.folder}: already installed, use --force to replace it`);
-      continue;
-    }
-    replaceSkill(skill, target);
-    console.log(`${exists ? "replaced" : "installed"} ${skill.folder} in ${target}`);
-  }
-}
-
-function remove(skills, target) {
-  for (const { folder } of skills) {
-    const installed = join(target, folder);
-    if (!present(installed)) {
-      console.log(`${folder} is not installed in ${target}`);
-      continue;
-    }
-    rmSync(installed, { recursive: true });
-    console.log(`removed ${folder} from ${target}`);
-  }
-}
-
-async function pick(library, target) {
-  if (!process.stdin.isTTY || !process.stdout.isTTY) {
-    throw new Error("The picker needs a terminal. Name the skills to install, or use --all.");
-  }
-  const { default: checkbox } = await import("@inquirer/checkbox");
-  return checkbox({
-    message: `Install in ${target}`,
-    choices: library.map((skill) => ({
-      value: skill,
-      name: present(join(target, skill.folder))
-        ? `${skill.folder} (installed, selecting it replaces it)`
-        : skill.folder,
-      short: skill.folder,
-      description: skill.description,
-    })),
-  });
-}
+  -h, --help           show this help`
+  .replace(/^\w+:/gm, (heading) => kleur.bold(heading))
+  .replace(/^ {2}\S.*?(?= {2})/gm, (command) => kleur.cyan(command));
 
 async function main() {
   const { values, positionals } = parseArgs({
@@ -100,14 +38,14 @@ async function main() {
   if (values.help || !command) return console.log(help);
 
   const library = librarySkills();
-  const target = join(values.project ? process.cwd() : homedir(), ".claude", "skills");
+  const target = installDir(values.project);
   const unknown = names.filter((name) => !library.some((skill) => skill.folder === name));
   if (unknown.length) throw new Error(`Not in this library: ${unknown.join(", ")}`);
   const named = library.filter((skill) => names.includes(skill.folder));
 
   switch (command) {
     case "list":
-      for (const skill of library) console.log(`${skill.folder}\n  ${skill.description}`);
+      list(library);
       break;
     case "install":
       if (values.all) install(library, target, values.force);
@@ -124,6 +62,8 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error(error.name === "ExitPromptError" ? "Cancelled." : error.message);
+  const message = error.name === "ExitPromptError" ? "Cancelled." : error.message;
+  // kleur checks only stdout, so stderr needs its own check
+  console.error(process.stderr.isTTY ? kleur.red(message) : message);
   process.exitCode = 1;
 });

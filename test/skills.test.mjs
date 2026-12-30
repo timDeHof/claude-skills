@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { librarySkills } from "../lib/library.mjs";
+import { librarySkills } from "../lib/skills.mjs";
 
 const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
 const skills = librarySkills();
