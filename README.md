@@ -15,7 +15,7 @@
 ## Quick start
 
 ```bash
-npx github:timDeHof/claude-skills install
+npx @timdehof/skills@latest install
 ```
 
 Pick the skills you want. They are ready the next time you start Claude Code: ask for what you need in your own words, or type the name, such as `/session-handoff`.
