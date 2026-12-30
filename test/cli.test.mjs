@@ -69,6 +69,30 @@ test("an installed skill is replaced only with --force", () => {
   assert.equal(readFileSync(join(installed, "SKILL.md"), "utf8"), source);
 });
 
+test("install and list say whether an installed skill matches the library", () => {
+  const says = (text) => {
+    assert.ok(run("install", "session-handoff").stdout.includes(`skipped session-handoff: ${text}`));
+    assert.ok(run("list").stdout.includes(`session-handoff (installed, ${text})\n`));
+  };
+  run("install", "session-handoff");
+  says("up to date");
+  writeFileSync(join(installed, ".DS_Store"), "");
+  says("up to date");
+  writeFileSync(join(installed, "extra.md"), "");
+  says("different from this library");
+  rmSync(join(installed, "extra.md"));
+  writeFileSync(join(installed, "SKILL.md"), "my edit");
+  says("different from this library");
+  rmSync(join(installed, "SKILL.md"));
+  says("different from this library");
+});
+
+test("a broken link counts as different", () => {
+  mkdirSync(join(home, ".claude", "skills"), { recursive: true });
+  symlinkSync(join(home, "missing"), installed, "junction");
+  assert.match(run("list").stdout, /^session-handoff \(installed, different from this library\)$/m);
+});
+
 test("replacing or removing a linked skill leaves the linked files alone", () => {
   const original = join(project, "original");
   mkdirSync(original);
