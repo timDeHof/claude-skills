@@ -21,3 +21,12 @@ There is no build step. The dependencies are `@inquirer/checkbox`, for the picke
 5. A skill works on its own. It may mention another skill only if that skill is in this repo.
 6. This repo is public. Keep out credentials, personal data, private paths, and client, host or ticket names, in examples and commit messages too.
 7. Adding, renaming or removing a skill updates its row in `README.md` in the same change.
+
+## Releasing
+
+People get changes from npm, so a merge to `main` reaches them only after a release.
+
+1. In the pull request, run `npm version patch --no-git-tag-version`.
+2. After the merge, tag `main` with the same version: `git tag v0.1.2 && git push origin v0.1.2`.
+
+The tag starts `.github/workflows/publish.yml`, which runs the tests and publishes to npm. npm trusts that file by name, so renaming it breaks publishing.
