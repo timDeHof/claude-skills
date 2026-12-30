@@ -27,6 +27,7 @@ Skills go to `~/.claude/skills`. Add `--project` to install in the current proje
 | When you want to | Skill | What it does |
 |---|---|---|
 | **Work well with agents** | [`session-handoff`](./skills/session-handoff/SKILL.md) | Writes a handoff document so another agent, or a later session, can pick up the work without the conversation. It checks the real Git state before it writes, and keeps "done", "committed" and "pushed" as separate claims. Try "write a handoff for the next session". |
+| **Report what you did** | [`daily-checkin`](./skills/daily-checkin/SKILL.md) | Turns your commits, PRs, issues and reviews in the current repo into a check-in: progress, plan, problems and what you need from the team. It covers the day before, or Friday to Sunday on a Monday. Needs the [GitHub CLI](https://cli.github.com). Try "write my daily check-in". |
 
 ## Make it yours
 
