@@ -27,6 +27,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@inquirer/checkbox": "^7.1.0"
+    "@inquirer/checkbox": "^7.1.0",
+    "kleur": "^4.1.5"
   }
 }

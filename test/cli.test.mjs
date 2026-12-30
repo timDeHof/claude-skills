@@ -22,12 +22,10 @@ const cli = fileURLToPath(new URL("../bin/cli.mjs", import.meta.url));
 const source = readFileSync(new URL("../skills/session-handoff/SKILL.md", import.meta.url), "utf8");
 let home, project, installed;
 
+// node --test sets FORCE_COLOR when it runs in a terminal
+const env = (color = "0") => ({ ...process.env, HOME: home, USERPROFILE: home, FORCE_COLOR: color });
 const run = (...args) =>
-  spawnSync(process.execPath, [cli, ...args], {
-    cwd: project,
-    env: { ...process.env, HOME: home, USERPROFILE: home },
-    encoding: "utf8",
-  });
+  spawnSync(process.execPath, [cli, ...args], { cwd: project, env: env(), encoding: "utf8" });
 
 beforeEach(() => {
   home = mkdtempSync(join(tmpdir(), "skills-home-"));
@@ -41,6 +39,12 @@ afterEach(() => {
 
 test("list shows the library", () => {
   assert.match(run("list").stdout, /^session-handoff$/m);
+});
+
+test("list has color in a terminal and none in a pipe", () => {
+  const list = (color) => spawnSync(process.execPath, [cli, "list"], { env: env(color), encoding: "utf8" });
+  assert.ok(list("1").stdout.includes("\x1b[1msession-handoff\x1b["));
+  assert.ok(!list("0").stdout.includes("\x1b"));
 });
 
 test("install copies the skill and leaves nothing else behind", () => {
@@ -88,6 +92,7 @@ test("a failed copy keeps the old skill and leaves nothing else behind", { skip:
   for (const folder of ["bin", "lib", "skills"]) {
     cpSync(new URL(`../${folder}`, import.meta.url), join(broken, folder), { recursive: true });
   }
+  symlinkSync(fileURLToPath(new URL("../node_modules", import.meta.url)), join(broken, "node_modules"), "junction");
   const unreadable = join(broken, "skills", "session-handoff", "unreadable");
   writeFileSync(unreadable, "");
   chmodSync(unreadable, 0);
@@ -96,7 +101,7 @@ test("a failed copy keeps the old skill and leaves nothing else behind", { skip:
   const result = spawnSync(
     process.execPath,
     [join(broken, "bin", "cli.mjs"), "install", "session-handoff", "--force"],
-    { env: { ...process.env, HOME: home, USERPROFILE: home }, encoding: "utf8" },
+    { env: env(), encoding: "utf8" },
   );
   assert.equal(result.status, 1);
   assert.match(result.stderr, /EACCES/);
