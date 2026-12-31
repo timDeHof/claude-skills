@@ -1,6 +1,6 @@
 {
   "name": "@timdehof/skills",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Skills I wrote for Claude Code, with an installer.",
   "type": "module",
   "bin": {
